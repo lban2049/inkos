@@ -279,11 +279,20 @@ function emptyAssistantMessage(model: Model<Api>): AssistantMessage {
   };
 }
 
+// Gateways re-label model ids ("auto/deepseek-v4.1-flash", "codex/deepseek-v4-pro"),
+// so match the family anywhere in the id instead of only at its start. A miss
+// leaves V4 in its default high-effort thinking mode, which spends the whole
+// output budget on reasoning and can end in finish_reason "length" with no
+// tool call at all.
+const DEEPSEEK_V4_MODEL_ID = /(?:^|[/@:])deepseek[-_.]?v4(?![0-9])/i;
+
 function explicitDeepSeekThinkingMode(payload: unknown, model: Model<Api>): unknown {
-  if (!model.id.toLowerCase().startsWith("deepseek-v4-") || !payload || typeof payload !== "object") return payload;
+  if (!DEEPSEEK_V4_MODEL_ID.test(model.id) || !payload || typeof payload !== "object") return payload;
   // V4 enables high-effort thinking when the field is absent. Match the
   // configured mode explicitly, including through OpenAI-compatible gateways.
   const body = { ...payload, thinking: { type: model.reasoning ? "enabled" : "disabled" } } as Record<string, unknown>;
+  // Some OpenAI-compatible gateways drop max_completion_tokens and fall back to
+  // their own default budget; the deepseek endpoints only honor max_tokens.
   if (body.max_completion_tokens !== undefined) {
     body.max_tokens = body.max_completion_tokens;
     delete body.max_completion_tokens;

@@ -157,6 +157,32 @@ it.each(["chat", "responses", "anthropic"] as const)("carries the required resul
   } finally { server.closeAllConnections(); await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }
 }, 15000);
 
+it("disables default DeepSeek thinking for gateway-prefixed model ids", async () => {
+  const requests: Array<Record<string, unknown>> = [];
+  const server = createServer(async (request, response) => {
+    const chunks = []; for await (const chunk of request) chunks.push(chunk);
+    requests.push(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+    response.writeHead(200, { "Content-Type": "text/event-stream" });
+    response.write(`data: ${JSON.stringify({ id: "fixture", object: "chat.completion.chunk", choices: [{ index: 0, delta: { role: "assistant", content: "ok" }, finish_reason: "stop" }] })}\n\n`);
+    response.end("data: [DONE]\n\n");
+  });
+  server.listen(0, "127.0.0.1"); await once(server, "listening");
+  try {
+    const address = server.address() as { port: number };
+    for (const id of ["auto/deepseek-v4.1-flash", "opencode-go/deepseek-v4-flash", "deepseek-v4.1-pro"]) {
+      const client = createLLMClient({ service: "custom", configSource: "studio", provider: "openai", model: id,
+        baseUrl: `http://127.0.0.1:${address.port}/v1`, apiKey: "fixture-key", apiFormat: "chat", stream: true, temperature: 0, thinkingBudget: 0 });
+      await guardedPiStream(client._piModel!, { messages: [{ role: "user", content: "Write.", timestamp: 1 }] }, { apiKey: "fixture-key", maxTokens: 128 }).result();
+    }
+    expect(requests).toHaveLength(3);
+    for (const body of requests) {
+      expect(body.max_tokens).toBe(128);
+      expect(body.max_completion_tokens).toBeUndefined();
+      expect(body.thinking).toEqual({ type: "disabled" });
+    }
+  } finally { server.closeAllConnections(); await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }
+}, 15000);
+
 it("records received partial tool output when a live stream is cancelled", async () => {
   let calls=0;
   const server = createServer(async (request,response) => {
