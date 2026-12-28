@@ -9,5 +9,51 @@
     },
     "maxConcurrentBooks": 3
   },
-  "language": "zh"
+  "language": "zh",
+  "llm": {
+    "services": [
+      {
+        "service": "custom",
+        "name": "MagPie",
+        "baseUrl": "http://127.0.0.1:3425/v1",
+        "models": [
+          "auto/deepseek-v4.1-flash",
+          "auto/gpt-6.1-sol",
+          "auto/gpt-6-astra",
+          "auto/gpt-6.1-terra",
+          "auto/gpt-6-sol",
+          "auto/gpt-6-luna",
+          "auto/gpt-5.6-sol",
+          "auto/gpt-5.6-terra",
+          "auto/gpt-5.6-luna",
+          "opencode-go/iceman-contributor-free",
+          "opencode-go/minimax-m3.1-flash-free",
+          "opencode-go/deepseek-v4.1-flash",
+          "codex/gpt-6.1-sol",
+          "codex/gpt-6-astra",
+          "codex/gpt-6.1-terra",
+          "codex/gpt-6-sol",
+          "codex/gpt-6-luna",
+          "codex/gpt-5.6-sol",
+          "codex/gpt-5.6-terra",
+          "codex/gpt-5.6-luna",
+          "workbuddy-ai/hy3",
+          "qoder/qfmodel",
+          "opencode-zen-free/deepseek-v4.1-flash-free",
+          "opencode-zen-free/glm-5.3-flash-free"
+        ],
+        "temperature": 0.7,
+        "apiFormat": "chat",
+        "stream": true
+      }
+    ],
+    "defaultModel": "auto/deepseek-v4.1-flash",
+    "service": "custom:MagPie",
+    "provider": "openai",
+    "baseUrl": "http://127.0.0.1:3425/v1",
+    "model": "auto/deepseek-v4.1-flash",
+    "temperature": 0.7,
+    "apiFormat": "chat",
+    "stream": true
+  }
 }
